@@ -1,6 +1,6 @@
 (() => {
   const D = window.ACT1;
-  const { fmt, pct, el, text, rightRounded, clip, cleanName, showTip, hideTip, key, fill, queries, onDraw, onLive, missing, sleeve } = window.VIZ;
+  const { fmt, pct, el, text, rightRounded, clip, cleanName, showTip, hideTip, key, fill, queries, onDraw, onLive, missing, sleeve, genreDots } = window.VIZ;
 
   const records = D.records.rows;
   const summary = D.summary.rows[0];
@@ -29,39 +29,8 @@
   const wall = document.getElementById("cover-wall");
   records.forEach(r => wall.appendChild(sleeve(r)));
 
-  // Genres: shelf share against Discogs share, no colour needed (filled vs hollow)
-  function genreDots(container) {
-    container.innerHTML = "";
-    const W = container.clientWidth, narrow = W < 640;
-    const row = 30, m = { l: narrow ? 120 : 190, r: 24, t: 8, b: 28 };
-    const H = m.t + m.b + row * genres.length;
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}` }, container);
-    const xMax = Math.ceil(Math.max(...genres.map(g => Math.max(g.shelf_share, g.discogs_share))) * 10) / 10;
-    const x = v => m.l + (W - m.l - m.r) * v / xMax;
-    for (let t = 0; t <= xMax + 1e-9; t += 0.1) {
-      el("line", { x1: x(t), x2: x(t), y1: m.t, y2: H - m.b, class: t ? "grid" : "axis" }, svg);
-      text(svg, x(t), H - 8, Math.round(t * 100) + "%", { "text-anchor": "middle" });
-    }
-    genres.forEach((g, i) => {
-      const cy = m.t + i * row + row / 2;
-      text(svg, m.l - 12, cy + 4, narrow ? clip(g.genre, 16) : g.genre, { "text-anchor": "end", class: "label" });
-      el("line", { x1: x(g.discogs_share), x2: x(g.shelf_share), y1: cy, y2: cy, stroke: "var(--ink-3)", "stroke-width": 2 }, svg);
-      el("circle", { cx: x(g.discogs_share), cy, r: 5, fill: "var(--paper)", stroke: "var(--ink-3)", "stroke-width": 2 }, svg);
-      el("circle", { cx: x(g.shelf_share), cy, r: 6, fill: "var(--ink)", stroke: "var(--paper)", "stroke-width": 2 }, svg);
-      const hit = el("rect", { x: 0, y: cy - row / 2, width: W, height: row, fill: "transparent" }, svg);
-      const ratio = g.discogs_share ? g.shelf_share / g.discogs_share : 0;
-      hit.addEventListener("pointermove", () => showTip(container,
-        `<div class="row"><b>${g.genre}</b></div>` +
-        `<div class="row">${key("var(--ink)", "My shelf")}<span class="num">${pct(g.shelf_share)}</span></div>` +
-        `<div class="row"><span class="key">All vinyl since 2015</span><span class="num">${pct(g.discogs_share)}</span></div>` +
-        `<div class="row"><span class="key">Ratio</span><span class="num">${ratio ? ratio.toFixed(1) + "×" : "none on my shelf"}</span></div>`,
-        x(g.shelf_share), cy));
-      hit.addEventListener("pointerleave", hideTip);
-    });
-  }
-
   queries(D);
-  onDraw(() => genreDots(document.getElementById("chart-genres")));
+  onDraw(() => genreDots(document.getElementById("chart-genres"), genres));
   // Live: try changing year >= 2015 to year >= 2023
   // The sentence says which vinyl the shelf is compared with, so read the year range back out of the edited SQL
   const sinceWords = sql => {
@@ -77,7 +46,7 @@
     fill({ "genre-since": sinceWords(sql) });
     genres = rows.filter(g => g.discogs_share >= 0.01 || g.shelf_share > 0);
     genreCopy();
-    genreDots(document.getElementById("chart-genres"));
+    genreDots(document.getElementById("chart-genres"), genres);
     return true;
   });
 })();

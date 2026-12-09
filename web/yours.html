@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Try It On Your Shelf</title>
+  <meta name="description" content="Drop your Discogs collection export and run the same ClickHouse queries on your own records.">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Try it on your shelf: Reading every liner note at once">
+  <meta property="og:description" content="Drop your Discogs collection export and see who keeps turning up on your records, and who's on both our shelves.">
+  <meta property="og:url" content="https://records.tylerhannan.com/yours.html">
+  <meta property="og:image" content="https://records.tylerhannan.com/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Reading every liner note at once: 19.6 million releases on Discogs, 252 million credits, and the covers of my records">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <!-- DRAFT COPY: written by Claude in Tyler's voice, for Tyler to rewrite -->
+  <header class="masthead">
+    <div class="masthead-row">
+      <a class="how-link" href="index.html">Back to my shelf</a>
+      <span class="spacer"></span>
+      <a class="how-link" href="how.html">How does this work?</a>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch light or dark">◐</button>
+    </div>
+    <h1 class="masthead-title">Try it on your shelf</h1>
+    <p class="masthead-lede">The main page is all about my records. But the queries don't care whose records they are. So, if you have
+      your collection on Discogs, export it, drop the file here, and the same SQL runs on your shelf against all
+      <span data-fill="releases"></span> releases.</p>
+    <div class="drop" id="drop">
+      <p><b>Drop your Discogs export here</b>, or <label class="drop-pick">pick the file<input type="file" id="drop-file" accept=".csv,.zip,text/csv"></label>.
+        It's the collection export from Discogs (Collection → Export), zipped or not.</p>
+      <p class="drop-status" id="drop-status" role="status"></p>
+    </div>
+    <p class="footnote">Your browser reads the file and keeps only the release IDs: no titles, ratings, notes, or anything else from it
+      leaves this page. The IDs are sent to my ClickHouse Cloud service with each query, as a read-only user, and nothing is stored.
+      Well, almost nothing. ClickHouse logs every query it runs, with the IDs filled in, so your release IDs end up in my service's
+      query log.</p>
+  </header>
+
+  <header class="side-label" aria-label="Your shelf" data-results hidden>
+    <span class="side">Your shelf</span><span>Live</span>
+  </header>
+
+  <section class="track" id="y1" tabindex="-1" data-results hidden>
+    <div class="track-no">Y1</div>
+    <h2><span data-fill="records"></span> records</h2>
+    <p>Discogs knows <span data-fill="found"></span> of them. The oldest album came out in <span data-fill="first-year"></span> and
+      the newest in <span data-fill="last-year"></span>, and between them they credit <span data-fill="people"></span> people. There are
+      <span data-fill="versions"></span> pressings of these same albums out there. And <span data-fill="shared-albums"></span>.</p>
+    <details class="query" data-query="summary"></details>
+  </section>
+
+  <section class="track" id="y2" tabindex="-1" data-results hidden>
+    <div class="track-no">Y2</div>
+    <h2>More <span data-fill="standout-genre"></span> than most</h2>
+    <p><span data-fill="standout-genre"></span> is <span data-fill="standout-shelf"></span> of your shelf and
+      <span data-fill="standout-discogs"></span> of all vinyl <span data-fill="genre-since"></span>.</p>
+    <div class="legend" aria-hidden="true">
+      <span><i class="dot dot-mine"></i>Your shelf</span>
+      <span><i class="dot dot-all"></i>All vinyl <span data-fill="genre-since"></span></span>
+    </div>
+    <div class="chart" id="chart-genres" role="img" aria-label="Genre share on your shelf against all vinyl since 2015"></div>
+    <details class="query" data-query="genres"></details>
+  </section>
+
+  <section class="track" id="y3" tabindex="-1" data-results hidden>
+    <div class="track-no">Y3</div>
+    <h2>Who keeps turning up?</h2>
+    <p>People credited on your records across two or more different artists, going by the credits on your exact pressings. On the
+      main page each of these gets a liner note from <code>aiGenerate</code>. That runs once at build time, so there aren't any here.</p>
+    <ol class="pairs" id="glue"></ol>
+    <details class="query" data-query="glue"></details>
+  </section>
+
+  <section class="track" id="y4" tabindex="-1" data-results hidden>
+    <div class="track-no">Y4</div>
+    <h2>Who's on both our shelves?</h2>
+    <p>We might not own a single album in common, but <span data-fill="shared-count"></span> of the people on your records are also on
+      mine. These are the ones who turn up most.</p>
+    <ol class="people next" id="shared"></ol>
+    <details class="query" data-query="shared"></details>
+  </section>
+
+  <header class="side-label" aria-label="Fork it">
+    <span class="side">Bonus track</span><span>Fork it</span>
+  </header>
+
+  <section class="track" id="fork" tabindex="-1">
+    <div class="track-no">Fork</div>
+    <h2>The whole thing, for your shelf</h2>
+    <p>This page is the bit that runs live. The main page has more: covers, vinyl colours from <code>aiClassify</code>, liner notes
+      from <code>aiGenerate</code>, what to buy next, and how long your shelf takes to play. Those need a build, which means downloading
+      the Discogs dump and loading it into ClickHouse on your own machine. It's one script, and the README walks through it.</p>
+    <p><a class="pick-btn primary" href="https://github.com/tylerhannan/every-liner-note/fork">Fork it on GitHub</a>
+      <a class="pick-btn" href="https://github.com/tylerhannan/every-liner-note#readme">Read the README</a></p>
+  </section>
+
+  <footer class="site-footer">
+    <p>Discogs data from the <span data-fill="dump-date"></span> dump.
+      <a href="https://github.com/tylerhannan/every-liner-note">Code on GitHub</a>.</p>
+    <p>This application uses Discogs' API but is not affiliated with, sponsored or endorsed by Discogs. 'Discogs' is a trademark of Zink Media, LLC.
+      Catalogue data comes from the <a href="https://data.discogs.com/">Discogs monthly data dumps</a> (CC0).</p>
+  </footer>
+</main>
+<div class="tooltip" id="tooltip" role="status" aria-live="polite"></div>
+<script src="common.js"></script>
+<script src="live.js"></script>
+<script src="data/act1.js"></script>
+<script src="data/yours.js"></script>
+<script src="yours.js"></script>
+</body>
+</html>

@@ -45,6 +45,8 @@ Discogs posts a new dump each month. Swap in the date and rebuild.
 
 ## Use your own collection
 
+To see a few of the queries on your records without building anything, drop your export on [Try it on your shelf](https://records.tylerhannan.com/yours.html). It runs them live on my ClickHouse Cloud service. For the whole page, build it yourself.
+
 Export your collection from Discogs (Collection → Export), drop the CSV (or the zip Discogs sends) in the repo root, and run `./build.sh --ai`. The build uses the newest one it finds. The `--ai` part writes notes about the people on your records and sorts the vinyl colours, which needs Ollama running. It only asks the model about what it hasn't seen before, so a rebuild with a few new records is quick. Add `--fresh` to redo everything. Every build also looks up new records on MusicBrainz for their covers, a second or two each, so your first build takes a few minutes longer.
 
 Every number, chart, and list comes from your shelf. The title, the closing lines, and the link preview tags at the top are mine, so change those in `web/index.html`.

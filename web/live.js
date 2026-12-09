@@ -52,6 +52,8 @@ window.LIVE = (() => {
   // The connect dialog
   document.addEventListener("DOMContentLoaded", () => {
     const dlg = document.getElementById("connect");
+    // A page without the connect dialog only ever uses the public service
+    if (!dlg) return;
     const form = dlg.querySelector("form");
     const status = dlg.querySelector(".connect-status");
     const btn = document.getElementById("connect-open");

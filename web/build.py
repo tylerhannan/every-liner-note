@@ -32,6 +32,8 @@ ACTS = {
     # C2's search runs live as you type; the build shows one search and one person (Jerry Wexler) so it isn't empty
     "act3": ["glue", "next", ("search", "search", {"name": "wexler"}), ("person", "person", {"artist_id": 248847})],
     "act4": ["runtime", ("fit", "fit", {"minutes": 60})],
+    # yours.html runs these live on a visitor's export; the build runs them on my shelf so each panel has its SQL and an example
+    "yours": ["summary", "genres", "glue", "shared"],
 }
 
 
@@ -322,10 +324,13 @@ def main():
     for r in run(os.path.join(ROOT, "sql", "act2", "shelf_colours.sql"))["rows"]:
         vinyl.setdefault(str(r["release_id"]), r["colour"])
     os.makedirs(os.path.join(ROOT, "web", "data"), exist_ok=True)
+    mine = json.loads(ch(["--format", "JSON", "--query", "SELECT groupArray(release_id) AS ids FROM discogs.shelf"]))["data"][0]["ids"]
     for act, queries in ACTS.items():
         data = {}
         for q in queries:
             name, file, params = q if isinstance(q, tuple) else (q, q, None)
+            if act == "yours":
+                params = {"shelf": json.dumps(mine, separators=(",", ":"))}
             data[name] = run(os.path.join(ROOT, "sql", act, f"{file}.sql"), params)
         if act == "act1":
             data["dates"] = dates()

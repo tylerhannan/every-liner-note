@@ -360,3 +360,13 @@ ol.people li > * { grid-column: 2; }
 .spine-ticks a.on { color: var(--paper-2); background: var(--ink); }
 @media (min-width: 1140px) { .spine { display: flex; } }
 .side-label { scroll-margin-top: 16px; }
+
+/* Try it on your shelf: the drop zone */
+.drop { margin-top: 22px; border: 2px dashed var(--rule); border-radius: 10px; padding: 22px; text-align: center; }
+.drop.over { border-color: var(--ink); background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.drop p { margin: 0; }
+.drop-pick { text-decoration: underline; cursor: pointer; }
+.drop-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop-status { margin-top: 10px !important; font: 13px var(--mono); color: var(--ink-2); min-height: 1.3em; }
+.drop-status.error { color: var(--reissue); }
+#fork .pick-btn { display: inline-block; text-decoration: none; margin: 4px 8px 0 0; }
