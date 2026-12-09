@@ -58,8 +58,8 @@
     <p class="footnote">Hover over a sleeve to slide the record out. The vinyl is coloured by <code>aiClassify</code> (more on that on the
       B side). The label in the middle is coloured by age, like B1: blue if my copy was pressed within a couple of years of the album,
       green if it came two to nine years later, and red if it's a reissue ten or more years on.</p>
-    <p class="footnote">The covers come from the Cover Art Archive, and the few it doesn't have come from the Discogs API as they scroll
-      into view. Discogs' terms say those can't be kept for more than six hours, so your browser forgets them after five and a half.</p>
+    <p class="footnote">The covers come from the Cover Art Archive, and the few it doesn't have come from the Discogs API. Discogs' terms say
+      those can't be more than six hours old, so the site fetches them again every five hours.</p>
     <details class="query" data-query="summary"></details>
   </section>
 
@@ -246,6 +246,7 @@
 <div class="tooltip" id="tooltip" role="status" aria-live="polite"></div>
 <script src="common.js"></script>
 <script src="live.js"></script>
+<script src="data/discogs.js"></script>
 <script src="data/act1.js"></script>
 <script src="act1.js"></script>
 <script src="data/act2.js"></script>

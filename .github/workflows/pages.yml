@@ -1,9 +1,12 @@
 # Publish web/ to GitHub Pages on every push to main. The page data in web/data/ is built locally and committed,
-# since the build needs the 21 GB Discogs load; this only uploads the static site.
+# since the build needs the 21 GB Discogs load; this only uploads the static site, plus the few covers that come from
+# the Discogs API. Those can't be more than six hours old, so it also runs every five hours.
 name: Pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 */5 * * *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +24,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
+      - run: python3 web/discogs_covers.py
+        env:
+          DISCOGS_KEY: ${{ secrets.DISCOGS_KEY }}
+          DISCOGS_SECRET: ${{ secrets.DISCOGS_SECRET }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web

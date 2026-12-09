@@ -98,10 +98,10 @@ If an edit drops a column a section needs, the page says so and stays put.
 
 ## Publish it
 
-`web/` is the whole site. Put it on GitHub Pages or anywhere else that serves static files.
+`web/` is the whole site. Put it on GitHub Pages or anywhere else that serves static files. For the covers the Cover Art Archive doesn't have, register an app under Discogs' [developer settings](https://www.discogs.com/settings/developers) and add its key and secret to the repo as the `DISCOGS_KEY` and `DISCOGS_SECRET` secrets; `.github/workflows/pages.yml` runs `web/discogs_covers.py` with them. Without them those sleeves stay typographic.
 
 ## Credits
 
-Catalogue data comes from the [Discogs monthly data dumps](https://data.discogs.com/), released under CC0. Most cover images come from the [Cover Art Archive](https://coverartarchive.org/), matched through [MusicBrainz](https://musicbrainz.org/) at build time. The rest come from the Discogs API as they scroll into view, and aren't kept for more than six hours.
+Catalogue data comes from the [Discogs monthly data dumps](https://data.discogs.com/), released under CC0. Most cover images come from the [Cover Art Archive](https://coverartarchive.org/), matched through [MusicBrainz](https://musicbrainz.org/) at build time. The rest come from the Discogs API each time the site deploys, which it does every five hours, since Discogs' terms say they can't be more than six hours old.
 
 This application uses Discogs' API but is not affiliated with, sponsored or endorsed by Discogs. 'Discogs' is a trademark of Zink Media, LLC.

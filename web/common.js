@@ -194,67 +194,12 @@ window.VIZ = (() => {
     withCopy(pre);
   });
 
-  // Sleeves are typographic; a real cover is fetched from the Discogs API only when someone hovers or focuses one.
-  // API content can't be shown more than 6 hours stale, so covers are cached for 5.5 at most.
-  const CACHE_MS = 5.5 * 3600 * 1000;
-  try {
-    for (const k of Object.keys(localStorage)) {
-      if (!k.startsWith("cover:")) continue;
-      const c = JSON.parse(localStorage.getItem(k) || "null");
-      if (!c || Date.now() - c.t >= CACHE_MS) localStorage.removeItem(k);
-    }
-  } catch {}
-  const cached = id => {
-    try {
-      const c = JSON.parse(localStorage.getItem("cover:" + id) || "null");
-      return c && Date.now() - c.t < CACHE_MS ? c.url : null;
-    } catch { return null; }
+  // Covers the Cover Art Archive doesn't have come from the Discogs API when the site deploys, every five hours.
+  // Discogs' terms say API content can't be more than six hours old, so an older file isn't used.
+  const discogsCover = id => {
+    const d = window.DISCOGS;
+    return d && Date.now() - Date.parse(d.fetched) < 6 * 3600 * 1000 ? d.covers[id] : null;
   };
-  const remember = (id, url) => { try { localStorage.setItem("cover:" + id, JSON.stringify({ url, t: Date.now() })); } catch {} };
-
-  // Discogs allows about 25 calls a minute without a login. A burst of 12, then one every 5 seconds, can't go over that
-  // in any minute, even for a shelf with far more records missing from the Cover Art Archive than mine.
-  const pendingCovers = new Map();
-  const BURST = 12, EVERY_MS = 5000;
-  let tokens = BURST, refilled = Date.now(), waitUntil = 0;
-  const coverUrl = id => {
-    const hit = cached(id);
-    if (hit) return Promise.resolve(hit);
-    if (pendingCovers.has(id)) return pendingCovers.get(id);
-    const p = new Promise(resolve => {
-      const go = async () => {
-        const now = Date.now();
-        tokens = Math.min(BURST, tokens + (now - refilled) / EVERY_MS);
-        refilled = now;
-        const delay = Math.max(waitUntil - now, tokens >= 1 ? 0 : (1 - tokens) * EVERY_MS);
-        if (delay > 0) return setTimeout(go, delay);
-        tokens -= 1;
-        try {
-          const res = await fetch(`https://api.discogs.com/releases/${id}`);
-          if (res.status === 429) { waitUntil = Date.now() + 60000; return setTimeout(go, 60000); }
-          const data = res.ok ? await res.json() : {};
-          const image = (data.images || []).find(i => i.type === "primary") || (data.images || [])[0];
-          if (image) remember(id, image.uri);
-          resolve(image ? image.uri : null);
-        } catch { resolve(null); }
-      };
-      go();
-    });
-    pendingCovers.set(id, p);
-    p.then(() => pendingCovers.delete(id));
-    return p;
-  };
-
-  // Run fn once el is near the screen. Without IntersectionObserver, run it now.
-  const watchers = new Map();
-  const observer = "IntersectionObserver" in window ? new IntersectionObserver(entries => entries.forEach(e => {
-    if (!e.isIntersecting) return;
-    observer.unobserve(e.target);
-    const fn = watchers.get(e.target);
-    watchers.delete(e.target);
-    if (fn) fn();
-  }), { rootMargin: "300px" }) : null;
-  const inView = (el, fn) => { if (!observer) return fn(); watchers.set(el, fn); observer.observe(el); };
 
   // Vinyl colours as the colours themselves, shared by B2's dots and the records on the sleeves
   const SWATCH = {
@@ -280,40 +225,30 @@ window.VIZ = (() => {
     a.innerHTML = `<span class="disc" aria-hidden="true"></span>` +
       `<span class="jacket"><span class="sleeve-text"><span class="sleeve-artist"></span><span class="sleeve-title"></span>` +
       `<span class="sleeve-foot"><span class="sleeve-cat"></span><span class="sleeve-year"></span></span></span>` +
-      `<img alt="" decoding="async"><span class="credit">Data provided by Discogs</span>` +
-      `<span class="loading" aria-hidden="true">fetching cover…</span></span>`;
+      `<img alt="" decoding="async"><span class="credit">Data provided by Discogs</span></span>`;
     a.querySelector(".sleeve-artist").textContent = cleanName(r.artist);
     a.querySelector(".sleeve-title").textContent = r.title;
     a.querySelector(".sleeve-cat").textContent = r.catno.split(",")[0];
     a.querySelector(".sleeve-year").textContent = r.pressed || "n.d.";
     const img = a.querySelector("img");
     img.alt = `Cover of ${r.title}`;
-    // Most covers come from the Cover Art Archive, found at build time, and show straight away.
-    // The rest wait for a hover and come from the Discogs API, which can't be kept for more than six hours.
+    // Most covers come from the Cover Art Archive, found at build time; the rest come from Discogs
     let caa = ((window.ACT1 && window.ACT1.covers) || {})[r.release_id];
+    const fromDiscogs = () => {
+      const url = discogsCover(r.release_id);
+      if (!url) return;
+      img.addEventListener("load", () => a.classList.add("show-cover"), { once: true });
+      img.src = url;
+    };
+    img.loading = "lazy";
     if (caa) {
       a.classList.add("caa");
       a.querySelector(".credit").textContent = "Cover Art Archive";
-      img.loading = "lazy";
       img.addEventListener("load", () => { if (caa) a.classList.add("show-cover"); }, { once: true });
-      img.addEventListener("error", () => { caa = null; a.classList.remove("caa", "show-cover"); img.removeAttribute("src"); a.querySelector(".credit").textContent = "Data provided by Discogs"; inView(a, fromDiscogs); }, { once: true });
+      img.addEventListener("error", () => { caa = null; a.classList.remove("caa", "show-cover"); img.removeAttribute("src"); a.querySelector(".credit").textContent = "Data provided by Discogs"; fromDiscogs(); }, { once: true });
       img.src = `https://coverartarchive.org/${caa}/front-250`;
-    }
-    // No Cover Art Archive cover: ask Discogs once the sleeve scrolls into view, and keep its credit showing
-    let asked = false;
-    const fromDiscogs = () => {
-      if (caa || asked) return;
-      asked = true;
-      a.classList.add("fetching");
-      coverUrl(r.release_id).then(url => {
-        a.classList.remove("fetching");
-        if (!url || caa) return;
-        img.addEventListener("load", () => a.classList.add("show-cover"), { once: true });
-        img.src = url;
-      });
-    };
-    if (!caa) inView(a, fromDiscogs);
-    const show = () => { a.classList.add("out"); fromDiscogs(); };
+    } else fromDiscogs();
+    const show = () => a.classList.add("out");
     const hide = () => a.classList.remove("out");
     a.addEventListener("pointerenter", show);
     a.addEventListener("pointerleave", hide);
