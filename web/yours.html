@@ -91,6 +91,32 @@
     <details class="query" data-query="shared"></details>
   </section>
 
+  <header class="side-label side-hidden" aria-label="Hidden track" data-results hidden>
+    <span class="side">Hidden track</span><span>After the run-out groove</span>
+  </header>
+
+  <section class="track" id="h1" tabindex="-1" data-results hidden>
+    <div class="track-no">H1</div>
+    <h2>Shelf life</h2>
+    <div class="hero">
+      <div class="hero-number" data-fill="hours"></div>
+      <div class="hero-text">end to end. That's <span data-fill="sides"></span> sides, or <span data-fill="flips"></span> trips to the turntable.
+        <span class="then">Start on a Friday at 7pm, skip sleeping, and you're done by <span data-fill="done-at"></span>.</span></div>
+    </div>
+    <p>The longest is <span data-fill="longest"></span>. The shortest is <span data-fill="shortest"></span>.
+      <span data-fill="untimed"></span></p>
+    <details class="query" data-query="runtime"></details>
+    <div class="fit">
+      <h3>So how long have you got?</h3>
+      <p>Type how many minutes you have and get the best combination of up to four of your records to fill it. On my page ClickHouse
+        works this one out. With your shelf there are too many combinations to list, so your browser does it.</p>
+      <p class="fit-ask"><label for="fit-minutes">I've got</label>
+        <input id="fit-minutes" type="number" min="1" max="6000" value="60" inputmode="numeric"> minutes.
+        <span class="fit-presets"><button type="button" data-fit="20">a coffee</button><button type="button" data-fit="45">making dinner</button><button type="button" data-fit="120">an evening</button><button type="button" data-fit="240">a vibe coding session</button></span></p>
+      <div id="fit-out" aria-live="polite"></div>
+    </div>
+  </section>
+
   <header class="side-label" aria-label="Fork it">
     <span class="side">Bonus track</span><span>Fork it</span>
   </header>
@@ -99,7 +125,7 @@
     <div class="track-no">Fork</div>
     <h2>The whole thing, for your shelf</h2>
     <p>This page is the bit that runs live. The main page has more: covers, vinyl colours from <code>aiClassify</code>, liner notes
-      from <code>aiGenerate</code>, what to buy next, and how long your shelf takes to play. Those need a build, which means downloading
+      from <code>aiGenerate</code>, and what to buy next. Those need a build, which means downloading
       the Discogs dump and loading it into ClickHouse on your own machine. It's one script, and the README walks through it.</p>
     <p><a class="pick-btn primary" href="https://github.com/tylerhannan/every-liner-note/fork">Fork it on GitHub</a>
       <a class="pick-btn" href="https://github.com/tylerhannan/every-liner-note#readme">Read the README</a></p>

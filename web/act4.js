@@ -1,6 +1,6 @@
 (() => {
   const D = window.ACT4;
-  const { fmt, cleanName, fill, queries, onLive } = window.VIZ;
+  const { fmt, cleanName, fill, queries, onLive, bestFit } = window.VIZ;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const whose = name => (name.endsWith("s") ? `${name}'` : `${name}'s`);
   const mins = sec => `${Math.round(sec / 60)} minutes`;
@@ -35,20 +35,8 @@
   const tidy = t => String(t).replace(/[\u200e\u200f]/g, "").trim();
   function inBrowser(cap) {
     const items = timed.map(r => ({ title: r.title, artist: r.artist, m: Math.max(1, Math.round(Number(r.seconds) / 60)) }));
-    // reach[k][t]: a way to fill exactly t minutes with k records, as [previous t, item]
-    const reach = Array.from({ length: 5 }, () => new Array(cap + 1).fill(null));
-    reach[0][0] = [-1, -1];
-    items.forEach((it, i) => {
-      for (let k = 4; k >= 1; k--) for (let t = cap; t >= it.m; t--) {
-        if (reach[k - 1][t - it.m] && !reach[k][t]) reach[k][t] = [t - it.m, i];
-      }
-    });
-    for (let t = cap; t > 0; t--) for (let k = 1; k <= 4; k++) if (reach[k][t]) {
-      const picked = [];
-      for (let kk = k, tt = t; kk > 0; kk--) { const [pt, i] = reach[kk][tt]; picked.push(items[i]); tt = pt; }
-      return { total: t, spare: cap - t, titles: picked.map(p => p.title), artists: picked.map(p => p.artist), record_minutes: picked.map(p => p.m), how: "Worked out in your browser. Connect with Run live and ClickHouse does it." };
-    }
-    return null;
+    const best = bestFit(items, cap);
+    return best && { ...best, how: "Worked out in your browser. Connect with Run live and ClickHouse does it." };
   }
   function render(best) {
     if (!best || !best.titles || !best.titles.length) { out.innerHTML = `<p>Nothing on my shelf is that short. Put the kettle on instead.</p>`; return; }

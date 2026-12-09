@@ -1,7 +1,7 @@
 // Try it on your shelf: the release IDs from a visitor's Discogs export, sent as a parameter to the same kind of queries
 (() => {
   const D = window.YOURS;
-  const { fmt, pct, cleanName, fill, queries, onDraw, onLive, genreDots } = window.VIZ;
+  const { fmt, pct, cleanName, fill, queries, onDraw, onLive, genreDots, bestFit } = window.VIZ;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // Tested on Cloud up to 1,000 IDs, about 10 KB of URL
   const MAX = 1000;
@@ -101,6 +101,47 @@
     return true;
   });
 
+  // H1: how long your shelf takes to play, and what fits the time you've got
+  const whose = name => (name.endsWith("s") ? `${name}'` : `${name}'s`);
+  const mins = sec => `${Math.round(sec / 60)} minutes`;
+  const tidy = t => String(t).replace(/[\u200e\u200f]/g, "").trim();
+  let timed = [];
+  onLive("runtime", rows => {
+    timed = rows.filter(r => Number(r.seconds) > 0);
+    if (!timed.length) { fill({ hours: "Unknown", untimed: "None of your records has track timings on Discogs." }); fit(); return true; }
+    const total = timed.reduce((a, r) => a + Number(r.seconds), 0);
+    const sides = rows.reduce((a, r) => a + 2 * Number(r.discs || 1), 0);
+    const done = new Date(new Date(2026, 10, 20, 19, 0, 0).getTime() + total * 1000);
+    const longest = timed.reduce((m, r) => (Number(r.seconds) > Number(m.seconds) ? r : m), timed[0]);
+    const shortest = timed.reduce((m, r) => (Number(r.seconds) < Number(m.seconds) ? r : m), timed[0]);
+    const hours = total / 3600, missed = rows.length - timed.length;
+    fill({
+      hours: hours >= 1.5 ? `${fmt(Math.round(hours))} hours` : `${Math.round(total / 60)} minutes`,
+      sides: fmt(sides), flips: fmt(Math.max(0, sides - 1)),
+      // More than a week and the weekday alone would be wrong, so say the date too
+      "done-at": `${done.toLocaleDateString("en-GB", hours > 24 * 6 ? { weekday: "long", day: "numeric", month: "long" } : { weekday: "long" })} at ${done.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" })}`,
+      longest: `${whose(cleanName(longest.artist))} ${longest.title} at ${mins(longest.seconds)}`,
+      shortest: `${whose(cleanName(shortest.artist))} ${shortest.title} at ${mins(shortest.seconds)}`,
+      untimed: missed ? `${fmt(missed)} of your records ${missed === 1 ? "has" : "have"} no track timings on Discogs, in any pressing, so ${missed === 1 ? "it isn't" : "they aren't"} counted.` : "",
+    });
+    fit();
+    return true;
+  });
+  const fitIn = document.getElementById("fit-minutes");
+  const fitOut = document.getElementById("fit-out");
+  function fit() {
+    const cap = Math.max(1, Math.min(6000, Math.round(Number(fitIn.value) || 0)));
+    const best = bestFit(timed.map(r => ({ title: r.title, artist: r.artist, m: Math.max(1, Math.round(Number(r.seconds) / 60)) })), cap);
+    if (!best) { fitOut.innerHTML = `<p>Nothing on your shelf is that short. Put the kettle on instead.</p>`; return; }
+    const order = best.titles.map((t, i) => i).sort((a, b) => best.record_minutes[b] - best.record_minutes[a]);
+    const n = best.titles.length;
+    fitOut.innerHTML = `<p class="fit-sum">${n === 1 ? "One record" : `${n} records`}, ${best.total} minutes${best.spare ? `, with ${best.spare} to spare` : ", exactly"}.</p>` +
+      `<ol class="fit-list">${order.map(i => `<li><span class="fit-title"><i>${esc(tidy(best.titles[i]))}</i></span> ` +
+        `<span class="fit-by">${esc(cleanName(best.artists[i]))} · ${best.record_minutes[i]} min</span></li>`).join("")}</ol>`;
+  }
+  fitIn.addEventListener("input", fit);
+  document.querySelectorAll("[data-fit]").forEach(b => b.addEventListener("click", () => { fitIn.value = b.dataset.fit; fit(); }));
+
   const status = document.getElementById("drop-status");
   const say = (msg, error = false) => { status.textContent = msg; status.classList.toggle("error", error); };
   let running = false;
@@ -122,7 +163,7 @@
       Object.values(D).forEach(q => { if (q && q.params) q.params = { shelf }; });
       document.querySelectorAll("[data-results]").forEach(n => { n.hidden = false; });
       // Summary first: it wakes the service, so a cold glue query is less likely to hit the 20 second limit
-      for (const name of ["summary", "genres", "glue", "shared"]) {
+      for (const name of ["summary", "genres", "glue", "shared", "runtime"]) {
         say(`${cut ? `That's more than ${fmt(MAX)} records, so this uses the first ${fmt(MAX)}. ` : ""}Running ${name} on ${fmt(ids.length)} records…`);
         const det = document.querySelector(`details.query[data-query="${name}"]`);
         let err = await det.run();

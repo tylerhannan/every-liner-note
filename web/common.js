@@ -292,6 +292,24 @@ window.VIZ = (() => {
     });
   };
 
+  // The fullest set of up to four records that fits cap minutes, fewest records on a tie. items: [{ title, artist, m }].
+  // reach[k][t]: a way to fill exactly t minutes with k records, as [previous t, item]
+  const bestFit = (items, cap) => {
+    const reach = Array.from({ length: 5 }, () => new Array(cap + 1).fill(null));
+    reach[0][0] = [-1, -1];
+    items.forEach((it, i) => {
+      for (let k = 4; k >= 1; k--) for (let t = cap; t >= it.m; t--) {
+        if (reach[k - 1][t - it.m] && !reach[k][t]) reach[k][t] = [t - it.m, i];
+      }
+    });
+    for (let t = cap; t > 0; t--) for (let k = 1; k <= 4; k++) if (reach[k][t]) {
+      const picked = [];
+      for (let kk = k, tt = t; kk > 0; kk--) { const [pt, i] = reach[kk][tt]; picked.push(items[i]); tt = pt; }
+      return { total: t, spare: cap - t, titles: picked.map(p => p.title), artists: picked.map(p => p.artist), record_minutes: picked.map(p => p.m) };
+    }
+    return null;
+  };
+
   const drawers = [];
   const onDraw = fn => { drawers.push(fn); fn(); };
   const redraw = () => drawers.forEach(fn => fn());
@@ -358,5 +376,5 @@ window.VIZ = (() => {
     });
   });
 
-  return { fmt, pct, el, text, niceTicks, topRounded, rightRounded, clip, cleanName, showTip, hideTip, key, fill, queries, aiPanels, onDraw, toast, onLive, missing, sleeve, SWATCH, genreDots };
+  return { fmt, pct, el, text, niceTicks, topRounded, rightRounded, clip, cleanName, showTip, hideTip, key, fill, queries, aiPanels, onDraw, toast, onLive, missing, sleeve, SWATCH, genreDots, bestFit };
 })();

@@ -33,7 +33,7 @@ ACTS = {
     "act3": ["glue", "next", ("search", "search", {"name": "wexler"}), ("person", "person", {"artist_id": 248847})],
     "act4": ["runtime", ("fit", "fit", {"minutes": 60})],
     # yours.html runs these live on a visitor's export; the build runs them on my shelf so each panel has its SQL and an example
-    "yours": ["summary", "genres", "glue", "shared"],
+    "yours": ["summary", "genres", "glue", "shared", "runtime"],
 }
 
 
