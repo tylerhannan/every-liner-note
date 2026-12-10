@@ -104,6 +104,6 @@ If an edit drops a column a section needs, the page says so and stays put.
 
 ## Credits
 
-Catalogue data comes from the [Discogs monthly data dumps](https://data.discogs.com/), released under CC0. Most cover images come from the [Cover Art Archive](https://coverartarchive.org/), matched through [MusicBrainz](https://musicbrainz.org/) at build time. The rest come from the Discogs API each time the site deploys, which it does every five hours, since Discogs' terms say they can't be more than six hours old.
+Catalogue data comes from the [Discogs monthly data dumps](https://data.discogs.com/), released under CC0. Most cover images come from the [Cover Art Archive](https://coverartarchive.org/), matched through [MusicBrainz](https://musicbrainz.org/) at build time. The rest come from the Discogs API each time the site deploys, which it does every hour, since Discogs' terms say they can't be more than six hours old.
 
 This application uses Discogs' API but is not affiliated with, sponsored or endorsed by Discogs. 'Discogs' is a trademark of Zink Media, LLC.

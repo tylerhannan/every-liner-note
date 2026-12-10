@@ -1,12 +1,12 @@
 # Publish web/ to GitHub Pages on every push to main. The page data in web/data/ is built locally and committed,
 # since the build needs the 21 GB Discogs load; this only uploads the static site, plus the few covers that come from
-# the Discogs API. Those can't be more than six hours old, so it also runs every five hours.
+# the Discogs API. Those can't be more than six hours old, so it also runs every hour (GitHub drops scheduled runs now and then).
 name: Pages
 on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 */5 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
